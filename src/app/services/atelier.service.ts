@@ -37,6 +37,7 @@ import {
 } from '../data/atelier-catalog';
 import {
   AddonOption,
+  AdminProductPayload,
   ApiBanner,
   ApiCategory,
   ApiCreateOrderPayload,
@@ -109,6 +110,7 @@ export class AtelierService {
   private searchSub: Subscription | null = null;
   private submitOrderSub: Subscription | null = null;
   private recentOrdersSub: Subscription | null = null;
+  private myOrdersSub: Subscription | null = null;
   private slowNoticeTimer: ReturnType<typeof setTimeout> | null = null;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private lastRemovedCart: { item: CartItem; index: number } | null = null;
@@ -367,6 +369,7 @@ export class AtelierService {
       this.searchSub?.unsubscribe();
       this.submitOrderSub?.unsubscribe();
       this.recentOrdersSub?.unsubscribe();
+      this.myOrdersSub?.unsubscribe();
       this.clearSlowNoticeTimer();
       this.clearToastTimer();
     });
@@ -421,18 +424,14 @@ export class AtelierService {
             return;
           }
 
-          const normalizedProducts = products.map((item) => this.normalizeApiProduct(item));
-          this.apiProducts.set(normalizedProducts);
-
-          const mapped = this.mapApiProductsToBouquets(normalizedProducts);
-          this.bouquets.set(mapped);
+          this.applyApiProducts(products);
           this.catalogStatus.set('live');
           this.catalogError.set(null);
 
           // Đồng bộ lại bó hoa đang chọn trong ngăn kéo nếu người dùng chưa ở chế độ tự phối
           if (this.drawerOrderSource() === 'collection') {
             const currentId = this.activeOrderBouquet().apiProductId;
-            const synced = mapped.find((b) => b.apiProductId === currentId) ?? mapped[0];
+            const synced = this.bouquets().find((b) => b.apiProductId === currentId) ?? this.bouquets()[0];
             if (synced) {
               this.activeOrderBouquet.set(synced);
             }
@@ -748,7 +747,10 @@ export class AtelierService {
     this.cartItems.set([]);
   }
 
-  /** Gửi đơn giỏ hàng đa sản phẩm lên `POST /api/orders` (MongoDB), tự động xóa giỏ & cập nhật lịch sử */
+  /**
+   * [LAB 5+6 - TAO DON HANG]
+   * Gửi đơn giỏ hàng đa sản phẩm lên `POST /api/orders` (MongoDB), tự động xóa giỏ & cập nhật lịch sử.
+   */
   placeCartOrder(payload: ApiCreateOrderPayload): Observable<ApiSavedOrder> {
     return this.http.post<ApiSavedOrder>(`${this.apiBase}/orders`, payload).pipe(
       timeout(API_TIMEOUT_MS),
@@ -757,6 +759,10 @@ export class AtelierService {
         this.recentOrders.update((prev) =>
           [saved, ...prev.filter((item) => item.orderCode !== saved.orderCode)].slice(0, 5)
         );
+        this.myOrders.update((prev) => [
+          saved,
+          ...prev.filter((item) => item.orderCode !== saved.orderCode),
+        ]);
         this.showToast(`Đặt hoa thành công! Mã đơn #${saved.orderCode}.`);
       })
     );
@@ -794,6 +800,113 @@ export class AtelierService {
       return clean;
     }
     return `/${clean.replace(/^\.?\//, '')}`;
+  }
+
+  /**
+   * [LAB 5+6 - QUAN LY DON HANG CUA TOI]
+   * Gọi `GET /api/orders/my` để tải toàn bộ đơn đặt hoa của chính tài khoản đang đăng nhập.
+   */
+  loadMyOrders(): void {
+    this.myOrdersSub?.unsubscribe();
+    this.loadingMyOrders.set(true);
+    this.myOrdersError.set(null);
+
+    this.myOrdersSub = this.http
+      .get<ApiSavedOrder[]>(`${this.apiBase}/orders/my`)
+      .pipe(timeout(API_TIMEOUT_MS))
+      .subscribe({
+        next: (orders) => {
+          this.myOrders.set(Array.isArray(orders) ? orders : []);
+          this.loadingMyOrders.set(false);
+        },
+        error: (err: unknown) => {
+          this.loadingMyOrders.set(false);
+          const msg =
+            err instanceof HttpErrorResponse && typeof err.error?.message === 'string'
+              ? err.error.message
+              : 'Không thể tải danh sách đơn hàng của bạn lúc này.';
+          this.myOrdersError.set(msg);
+        },
+      });
+  }
+
+  /**
+   * [LAB 5+6 - QUAN LY DON HANG CUA TOI]
+   * Gửi yêu cầu tự hủy đơn hàng `PATCH /api/orders/:id/cancel` khi trạng thái đang là "Đã tiếp nhận".
+   */
+  cancelMyOrder(orderIdOrCode: string): Observable<ApiSavedOrder> {
+    return this.http
+      .patch<ApiSavedOrder>(`${this.apiBase}/orders/${encodeURIComponent(orderIdOrCode)}/cancel`, {})
+      .pipe(
+        timeout(API_TIMEOUT_MS),
+        tap((updated) => {
+          this.myOrders.update((prev) =>
+            prev.map((item) =>
+              item.orderCode === updated.orderCode ||
+              (updated._id && item._id === updated._id)
+                ? updated
+                : item
+            )
+          );
+          this.showToast(`Đã hủy đơn hàng #${updated.orderCode}.`);
+        })
+      );
+  }
+
+  /**
+   * [LAB 7+8 - CRUD SAN PHAM] Thêm mới bó hoa vào MongoDB qua `POST /api/products` (chỉ Admin).
+   */
+  createProduct(payload: AdminProductPayload): Observable<ApiProduct> {
+    return this.http.post<ApiProduct>(`${this.apiBase}/products`, payload).pipe(
+      timeout(API_TIMEOUT_MS),
+      map((created) => this.normalizeApiProduct(created)),
+      tap((created) => {
+        const current = this.apiProducts().filter((p) => p.id !== created.id);
+        this.applyApiProducts([created, ...current]);
+        this.showToast(`Đã thêm bó hoa "${created.name}".`);
+      })
+    );
+  }
+
+  /**
+   * [LAB 7+8 - CRUD SAN PHAM] Cập nhật bó hoa trong MongoDB qua `PUT /api/products/:slugOrId` (chỉ Admin).
+   */
+  updateProduct(slugOrId: string | number, payload: AdminProductPayload): Observable<ApiProduct> {
+    return this.http
+      .put<ApiProduct>(`${this.apiBase}/products/${encodeURIComponent(String(slugOrId))}`, payload)
+      .pipe(
+        timeout(API_TIMEOUT_MS),
+        map((updated) => this.normalizeApiProduct(updated)),
+        tap((updated) => {
+          const nextList = this.apiProducts().map((p) =>
+            p.id === updated.id || p.slug === slugOrId ? updated : p
+          );
+          this.applyApiProducts(nextList);
+          this.showToast(`Đã cập nhật "${updated.name}".`);
+        })
+      );
+  }
+
+  /**
+   * [LAB 7+8 - CRUD SAN PHAM] Xóa bó hoa khỏi MongoDB qua `DELETE /api/products/:slugOrId` (chỉ Admin).
+   */
+  deleteProduct(
+    slugOrId: string | number
+  ): Observable<{ deleted: boolean; id: number; slug: string; name: string }> {
+    return this.http
+      .delete<{ deleted: boolean; id: number; slug: string; name: string }>(
+        `${this.apiBase}/products/${encodeURIComponent(String(slugOrId))}`
+      )
+      .pipe(
+        timeout(API_TIMEOUT_MS),
+        tap((res) => {
+          const nextList = this.apiProducts().filter(
+            (p) => p.id !== res.id && p.slug !== res.slug && String(p.id) !== String(slugOrId)
+          );
+          this.applyApiProducts(nextList);
+          this.showToast(`Đã xóa sản phẩm "${res.name}".`);
+        })
+      );
   }
 
   /** Gọi `GET /api/orders` để tải 5 đơn đặt hoa mới nhất đã lưu trong MongoDB */
@@ -888,6 +1001,11 @@ export class AtelierService {
 
   readonly recentOrders = signal<readonly ApiSavedOrder[]>([]);
   readonly loadingRecentOrders = signal<boolean>(false);
+
+  // [LAB 5+6 - QUAN LY DON HANG CUA TOI] Danh sách đơn hàng riêng của tài khoản đang đăng nhập
+  readonly myOrders = signal<readonly ApiSavedOrder[]>([]);
+  readonly loadingMyOrders = signal<boolean>(false);
+  readonly myOrdersError = signal<string | null>(null);
 
   readonly selectedAddonItems = computed<AddonOption[]>(() => {
     const ids = this.selectedAddons();
@@ -1110,7 +1228,8 @@ export class AtelierService {
   }
 
   /**
-   * Xác thực đầy đủ thông tin nhận hoa và gửi đơn thật lên `POST /api/orders` (Render + MongoDB Atlas).
+   * [LAB 5+6 - TAO DON HANG]
+   * Xác thực đầy đủ thông tin nhận hoa và gửi đơn thật lên `POST /api/orders` (Vercel + MongoDB Atlas).
    * Trả về `true` nếu qua bước xác thực và đã bắt đầu gửi request, `false` nếu thiếu dữ liệu đầu vào.
    */
   submitOrderToApi(onSuccess?: (order: ConfirmedOrder) => void): boolean {
@@ -1208,6 +1327,10 @@ export class AtelierService {
             saved,
             ...prev.filter((item) => item.orderCode !== saved.orderCode),
           ].slice(0, 5));
+          this.myOrders.update((prev) => [
+            saved,
+            ...prev.filter((item) => item.orderCode !== saved.orderCode),
+          ]);
 
           onSuccess?.(confirmed);
         },
@@ -1273,6 +1396,12 @@ export class AtelierService {
   // =========================================================================
   // HÀM NỘI BỘ CHUYỂN ĐỔI DỮ LIỆU API, XÁC THỰC & LOCALSTORAGE
   // =========================================================================
+  private applyApiProducts(products: readonly ApiProduct[]): void {
+    const normalizedProducts = products.map((item) => this.normalizeApiProduct(item));
+    this.apiProducts.set(normalizedProducts);
+    this.bouquets.set(this.mapApiProductsToBouquets(normalizedProducts));
+  }
+
   private mapApiProductsToBouquets(apiProducts: readonly ApiProduct[]): BouquetItem[] {
     const featuredSet = new Set<number>(FEATURED_HANGING_PRODUCT_IDS);
     const hasCuratedMatch = apiProducts.some((p) => featuredSet.has(p.id));

@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
+import { adminGuard, authGuard } from './guards/auth.guard';
 
 /**
  * Bảng định tuyến đa trang chuẩn SEO (Angular 22 Lazy Loading với `loadComponent`) cho
  * "FLEURÉ — Flower Boutique" (Khung Mobile-First 430px căn giữa kể cả trên Desktop).
- * - Tách từng trang thành chunk JavaScript độc lập để Trang chủ khởi động nhẹ và nhanh nhất.
- * - Khớp 100% đường dẫn chuẩn SEO theo yêu cầu Lab 1–4 & ASM 1:
- *   `/`, `/products`, `/category/:slug`, `/product/:slug`, `/promotions`, `/bai_viet`, `/experience`, `/cart`.
+ * - Lab 1–4 & ASM 1: `/`, `/products`, `/category/:slug`, `/product/:slug`, `/promotions`, `/bai_viet`, `/experience`, `/cart`.
+ * - Lab 5–8: `/login` ([LAB 5+6 - LOGIN]), `/my-orders` ([LAB 5+6 - QUAN LY DON HANG CUA TOI]), `/admin/products` ([LAB 7+8 - CRUD SAN PHAM]).
  */
 export const routes: Routes = [
   {
@@ -55,9 +55,28 @@ export const routes: Routes = [
       import('./pages/experience-page/experience-page').then((m) => m.ExperiencePage),
   },
   {
-    // Trang Giỏ hàng đa món lưu localStorage + Voucher + Đặt đơn lưu MongoDB (POST /api/orders)
+    // [LAB 5+6 - TAO DON HANG] Trang Giỏ hàng đa món lưu localStorage + Voucher + Đặt đơn lưu MongoDB (POST /api/orders)
     path: 'cart',
     loadComponent: () => import('./pages/cart-page/cart-page').then((m) => m.CartPage),
+  },
+  {
+    // [LAB 5+6 - LOGIN] Trang Đăng nhập / Đăng ký / Hồ sơ tài khoản FLEURÉ
+    path: 'login',
+    loadComponent: () => import('./pages/login-page/login-page').then((m) => m.LoginPage),
+  },
+  {
+    // [LAB 5+6 - QUAN LY DON HANG CUA TOI] Danh sách & tự hủy đơn hàng riêng của người dùng đang đăng nhập
+    path: 'my-orders',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/my-orders-page/my-orders-page').then((m) => m.MyOrdersPage),
+  },
+  {
+    // [LAB 7+8 - CRUD SAN PHAM] Trang Quản trị Sản phẩm CRUD dành riêng cho Admin
+    path: 'admin/products',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./pages/admin-products-page/admin-products-page').then((m) => m.AdminProductsPage),
   },
   {
     // Wildcard route: mọi đường dẫn lạ đều quay về Trang chủ an toàn

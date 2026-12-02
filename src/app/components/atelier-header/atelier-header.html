@@ -42,7 +42,7 @@
       </ul>
     </nav>
 
-    <!-- Cụm hành động bên phải: Tìm kiếm, Giỏ hoa, Đặt nhanh (Thiệp 3D) & Menu di động -->
+    <!-- Cụm hành động bên phải: 4 nút chạm 44×44px gọn gàng trên 375px–430px -->
     <div class="header-actions">
       <button
         type="button"
@@ -71,19 +71,19 @@
         }
       </a>
 
-      <button
-        type="button"
-        class="order-cta-btn"
-        [attr.aria-label]="orderCtaAriaLabel()"
-        (click)="openQuickOrder()"
+      <!-- [LAB 5+6 - LOGIN] Nút Tài khoản / Đăng nhập gọn 44×44px -->
+      <a
+        routerLink="/login"
+        routerLinkActive="is-active"
+        class="header-icon-btn"
+        [attr.aria-label]="accountAriaLabel()"
+        (click)="closeAllPanels()"
       >
-        <span>Đặt hoa</span>
-        @if (atelier.totalCustomStems() > 0) {
-          <span class="stem-count-badge tabular-nums" aria-hidden="true">
-            {{ atelier.totalCustomStems() }}
-          </span>
+        <app-icon name="user" [size]="18" />
+        @if (auth.isLoggedIn()) {
+          <span class="auth-status-dot" aria-hidden="true"></span>
         }
-      </button>
+      </a>
 
       <button
         #mobileMenuToggle
@@ -184,7 +184,68 @@
               <app-icon name="chevron-right" [size]="16" />
             </a>
           </li>
+
+          <!-- [LAB 5+6 - QUAN LY DON HANG CUA TOI] -->
+          <li class="mobile-nav-item">
+            <a
+              routerLink="/my-orders"
+              routerLinkActive="is-active"
+              class="mobile-nav-link"
+              (click)="closeAllPanels()"
+            >
+              <span>Đơn hàng của tôi</span>
+              <app-icon name="chevron-right" [size]="16" />
+            </a>
+          </li>
+
+          <!-- [LAB 7+8 - CRUD SAN PHAM] Chỉ hiển thị mục quản trị cho tài khoản Admin -->
+          @if (auth.isAdmin()) {
+            <li class="mobile-nav-item">
+              <a
+                routerLink="/admin/products"
+                routerLinkActive="is-active"
+                class="mobile-nav-link mobile-nav-link--admin"
+                (click)="closeAllPanels()"
+              >
+                <span>Quản lý sản phẩm (Admin)</span>
+                <app-icon name="chevron-right" [size]="16" />
+              </a>
+            </li>
+          }
+
+          <!-- [LAB 5+6 - LOGIN] Tài khoản / Đăng nhập -->
+          <li class="mobile-nav-item">
+            <a
+              routerLink="/login"
+              routerLinkActive="is-active"
+              class="mobile-nav-link"
+              (click)="closeAllPanels()"
+            >
+              <span>
+                {{
+                  auth.isLoggedIn()
+                    ? 'Tài khoản (' + auth.currentUser()!.fullName + ')'
+                    : 'Đăng nhập / Đăng ký'
+                }}
+              </span>
+              <app-icon name="chevron-right" [size]="16" />
+            </a>
+          </li>
         </ul>
+
+        <div class="mobile-drawer-actions">
+          <button type="button" class="order-cta-btn mobile-quick-btn" (click)="openQuickOrder()">
+            <app-icon name="sparkles" [size]="16" />
+            <span>Đặt hoa nhanh (Thiệp 3D)</span>
+          </button>
+
+          @if (auth.isLoggedIn()) {
+            <button type="button" class="mobile-logout-btn" (click)="onLogout()">
+              <app-icon name="log-out" [size]="16" />
+              <span>Đăng xuất</span>
+            </button>
+          }
+        </div>
       </nav>
     </div>
   </div>

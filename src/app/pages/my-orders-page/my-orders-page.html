@@ -1,0 +1,248 @@
+<!-- [LAB 5+6 - QUAN LY DON HANG CUA TOI] Quản lý đơn đặt hoa riêng của tài khoản đang đăng nhập -->
+<div class="my-orders-page">
+  <div class="atelier-container m-col m-shell">
+    <!-- Breadcrumb + Tiêu đề H1 + Làm mới -->
+    <header class="m-col m-header">
+      <nav class="m-breadcrumb" aria-label="Đường dẫn trang">
+        <a routerLink="/" class="breadcrumb-link">Trang chủ</a>
+        <app-icon name="chevron-right" [size]="14" class="breadcrumb-sep" />
+        <a routerLink="/login" class="breadcrumb-link">Tài khoản</a>
+        <app-icon name="chevron-right" [size]="14" class="breadcrumb-sep" />
+        <span class="breadcrumb-current" aria-current="page">Đơn hàng của tôi</span>
+      </nav>
+
+      <div class="m-between">
+        <h1 class="m-title">Đơn Hàng Của Tôi.</h1>
+        <button
+          type="button"
+          class="refresh-icon-btn"
+          aria-label="Làm mới danh sách đơn hàng"
+          [disabled]="atelier.loadingMyOrders()"
+          (click)="refresh()"
+        >
+          <app-icon name="rotate-ccw" [size]="18" />
+        </button>
+      </div>
+
+      @if (auth.currentUser(); as user) {
+        <p class="m-subtitle">
+          Tài khoản <strong>{{ user.fullName }}</strong> ({{ user.email }}) · Hiển thị các đơn đã đặt khi đăng nhập.
+        </p>
+      }
+    </header>
+
+    <!-- Bộ lọc trạng thái cuộn ngang sạch sẽ -->
+    <div class="status-chips-row scrollbar-clean" role="group" aria-label="Lọc đơn theo trạng thái">
+      @for (status of statusFilters; track status) {
+        @let active = selectedStatus() === status;
+        <button
+          type="button"
+          class="status-chip"
+          [class.is-active]="active"
+          [attr.aria-pressed]="active"
+          (click)="selectStatus(status)"
+        >
+          {{ status }}
+        </button>
+      }
+    </div>
+
+    @if (cancelError(); as errMsg) {
+      <div class="notice-box is-error" role="alert">
+        <app-icon name="alert-circle" [size]="18" />
+        <span>{{ errMsg }}</span>
+      </div>
+    }
+
+    <!-- TRẠNG THÁI 1: ĐANG TẢI (LOADING) -->
+    @if (atelier.loadingMyOrders()) {
+      <section class="m-col m-card state-card" aria-live="polite">
+        <app-icon name="clock" [size]="28" />
+        <h2 class="state-title">Đang tải đơn hàng của bạn...</h2>
+        <p class="m-subtitle">Hệ thống đang đồng bộ dữ liệu trực tiếp từ MongoDB.</p>
+      </section>
+
+    <!-- TRẠNG THÁI 2: LỖI KẾT NỐI (ERROR) -->
+    } @else if (atelier.myOrdersError(); as apiErr) {
+      <section class="m-col m-card state-card is-error-card" role="alert">
+        <app-icon name="alert-circle" [size]="28" />
+        <h2 class="state-title">Chưa tải được đơn hàng</h2>
+        <p class="m-subtitle">{{ apiErr }}</p>
+        <button type="button" class="btn-primary-full" (click)="refresh()">
+          <app-icon name="rotate-ccw" [size]="17" />
+          <span>Thử tải lại</span>
+        </button>
+      </section>
+
+    <!-- TRẠNG THÁI 3: TRỐNG (EMPTY) -->
+    } @else if (filteredOrders().length === 0) {
+      <section class="m-col m-card state-card" aria-label="Chưa có đơn hàng">
+        <div class="empty-icon-wrap" aria-hidden="true">
+          <app-icon name="package" [size]="28" />
+        </div>
+        <h2 class="state-title">
+          {{
+            selectedStatus() === 'Tất cả'
+              ? 'Bạn chưa có đơn đặt hoa nào'
+              : 'Không có đơn ở trạng thái "' + selectedStatus() + '"'
+          }}
+        </h2>
+        <p class="m-subtitle">
+          Chọn ngay một mẫu hoa tươi Đà Lạt hoặc vào giỏ hoa để tạo đơn hàng đầu tiên cho tài khoản này.
+        </p>
+        <div class="m-col empty-actions">
+          @if (selectedStatus() !== 'Tất cả') {
+            <button type="button" class="btn-outline-full" (click)="selectStatus('Tất cả')">
+              Xem tất cả trạng thái
+            </button>
+          }
+          <a routerLink="/products" class="btn-primary-full">
+            <span>Khám phá mẫu hoa</span>
+            <app-icon name="arrow-right" [size]="17" />
+          </a>
+        </div>
+      </section>
+
+    <!-- TRẠNG THÁI 4: DANH SÁCH ĐƠN HÀNG (SUCCESS) -->
+    } @else {
+      <ul class="m-col orders-list" aria-label="Danh sách đơn hàng của tôi">
+        @for (order of filteredOrders(); track order.orderCode) {
+          @let isCancelled = order.status === 'Đã hủy';
+          @let canCancel = (order.status || 'Đã tiếp nhận') === 'Đã tiếp nhận';
+          @let isExpanded = expandedOrderCode() === order.orderCode;
+          @let isConfirming = confirmingCancelCode() === order.orderCode;
+
+          <li class="m-col m-card order-card" [class.is-cancelled]="isCancelled">
+            <div class="m-between">
+              <div class="m-col order-head-meta">
+                <strong class="order-code tabular-nums">#{{ order.orderCode }}</strong>
+                <span class="meta-muted tabular-nums">{{ formatOrderDate(order.createdAt) }}</span>
+              </div>
+              <span
+                class="order-status-pill"
+                [class.is-cancelled]="isCancelled"
+                [class.is-done]="order.status === 'Hoàn thành'"
+              >
+                {{ order.status || 'Đã tiếp nhận' }}
+              </span>
+            </div>
+
+            <ul class="m-col order-items-list">
+              @for (item of order.items; track item.productId) {
+                <li class="order-item-row">
+                  <img
+                    class="order-item-thumb"
+                    [src]="atelier.normalizeAssetUrl(item.image)"
+                    [alt]="item.name"
+                    width="48"
+                    height="48"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div class="m-col item-grow">
+                    <span class="order-item-name">{{ item.name }}</span>
+                    <span class="meta-muted tabular-nums">
+                      {{ item.priceValue | number: '1.0-0' }}đ × {{ item.quantity }}
+                    </span>
+                  </div>
+                  <strong class="price-accent tabular-nums">
+                    {{ item.priceValue * item.quantity | number: '1.0-0' }}đ
+                  </strong>
+                </li>
+              }
+            </ul>
+
+            <div class="m-between order-total-bar">
+              <span class="meta-muted tabular-nums">
+                {{ countQuantity(order) }} bó hoa
+                @if (order.voucherCode) {
+                  · Mã {{ order.voucherCode }}
+                }
+              </span>
+              <strong class="order-grand-total tabular-nums">
+                {{ order.grandTotal | number: '1.0-0' }}đ
+              </strong>
+            </div>
+
+            @if (isExpanded) {
+              <dl class="m-col order-details-dl">
+                <div class="detail-row">
+                  <dt>Người nhận</dt>
+                  <dd>{{ order.customer.fullName }} · {{ order.customer.phone }}</dd>
+                </div>
+                <div class="detail-row">
+                  <dt>Địa chỉ giao</dt>
+                  <dd>{{ order.customer.address }}</dd>
+                </div>
+                @if (order.customer.note) {
+                  <div class="detail-row">
+                    <dt>Ghi chú / Thiệp</dt>
+                    <dd class="detail-note">“{{ order.customer.note }}”</dd>
+                  </div>
+                }
+                <div class="detail-row">
+                  <dt>Phí giao hỏa tốc</dt>
+                  <dd class="tabular-nums">
+                    {{ order.shippingFee === 0 ? 'Miễn phí' : atelier.formatVnd(order.shippingFee) }}
+                  </dd>
+                </div>
+              </dl>
+            }
+
+            <div class="order-card-actions">
+              <button
+                type="button"
+                class="btn-action-soft"
+                (click)="toggleExpand(order.orderCode)"
+              >
+                <app-icon [name]="isExpanded ? 'chevron-left' : 'eye'" [size]="16" />
+                <span>{{ isExpanded ? 'Thu gọn' : 'Chi tiết' }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn-action-soft"
+                (click)="copyOrderZalo(order)"
+              >
+                <app-icon name="copy" [size]="16" />
+                <span>Chép đơn</span>
+              </button>
+
+              @if (canCancel && !isConfirming) {
+                <button
+                  type="button"
+                  class="btn-action-danger"
+                  (click)="startCancelConfirm(order.orderCode)"
+                >
+                  <app-icon name="x" [size]="16" />
+                  <span>Hủy đơn</span>
+                </button>
+              }
+            </div>
+
+            @if (isConfirming) {
+              <div class="m-col cancel-confirm-box" role="region" aria-label="Xác nhận hủy đơn hàng">
+                <p class="cancel-confirm-text">
+                  Bạn chắc chắn muốn hủy đơn <strong>#{{ order.orderCode }}</strong>?
+                </p>
+                <div class="cancel-confirm-btns">
+                  <button
+                    type="button"
+                    class="btn-confirm-cancel"
+                    [disabled]="cancelingCode() === order.orderCode"
+                    (click)="confirmCancelOrder(order)"
+                  >
+                    {{ cancelingCode() === order.orderCode ? 'Đang hủy...' : 'Xác nhận hủy' }}
+                  </button>
+                  <button type="button" class="btn-action-soft" (click)="abortCancelConfirm()">
+                    Giữ lại
+                  </button>
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

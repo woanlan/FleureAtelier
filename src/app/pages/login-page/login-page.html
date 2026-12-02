@@ -1,0 +1,255 @@
+<!-- [LAB 5+6 - LOGIN] Trang Đăng nhập / Đăng ký / Trung tâm Tài khoản FLEURÉ -->
+<div class="login-page">
+  <div class="atelier-container l-col l-shell">
+    <!-- Breadcrumb + Tiêu đề chính -->
+    <header class="l-col l-header">
+      <nav class="l-breadcrumb" aria-label="Đường dẫn trang">
+        <a routerLink="/" class="breadcrumb-link">Trang chủ</a>
+        <app-icon name="chevron-right" [size]="14" class="breadcrumb-sep" />
+        <span class="breadcrumb-current" aria-current="page">
+          {{ auth.isLoggedIn() ? 'Tài khoản' : 'Đăng nhập' }}
+        </span>
+      </nav>
+
+      <h1 class="l-title">
+        {{ auth.isLoggedIn() ? 'Tài Khoản FLEURÉ.' : 'Đăng Nhập FLEURÉ.' }}
+      </h1>
+      <p class="l-subtitle">
+        @if (auth.isLoggedIn()) {
+          Quản lý đơn đặt hoa cá nhân và đồng bộ thông tin giao hoa nhanh chóng.
+        } @else {
+          Đăng nhập để theo dõi <strong>Đơn hàng của tôi</strong> hoặc truy cập quản trị danh mục hoa.
+        }
+      </p>
+    </header>
+
+    @if (auth.isLoggedIn() && auth.currentUser(); as user) {
+      <!-- TRẠNG THÁI ĐÃ ĐĂNG NHẬP: TRUNG TÂM TÀI KHOẢN -->
+      <section class="l-col l-card profile-card" aria-label="Thông tin tài khoản đang đăng nhập">
+        <div class="profile-head">
+          <div class="profile-avatar" aria-hidden="true">
+            <app-icon [name]="auth.isAdmin() ? 'shield-check' : 'user'" [size]="26" />
+          </div>
+          <div class="l-col profile-meta">
+            <h2 class="profile-name">{{ user.fullName }}</h2>
+            <p class="profile-email">{{ user.email }}</p>
+            <span class="role-badge" [class.is-admin]="auth.isAdmin()">
+              {{ auth.isAdmin() ? 'Quản trị viên (Admin)' : 'Thành viên FLEURÉ' }}
+            </span>
+          </div>
+        </div>
+
+        @if (user.phone || user.address) {
+          <dl class="l-col profile-dl">
+            @if (user.phone) {
+              <div class="profile-dl-row">
+                <dt>Số điện thoại</dt>
+                <dd class="tabular-nums">{{ user.phone }}</dd>
+              </div>
+            }
+            @if (user.address) {
+              <div class="profile-dl-row">
+                <dt>Địa chỉ giao mặc định</dt>
+                <dd>{{ user.address }}</dd>
+              </div>
+            }
+          </dl>
+        }
+
+        <div class="l-col profile-actions">
+          <a routerLink="/my-orders" class="btn-primary-full">
+            <app-icon name="package" [size]="18" />
+            <span>Quản lý đơn hàng của tôi</span>
+            <app-icon name="arrow-right" [size]="17" />
+          </a>
+
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin/products" class="btn-ruby-outline-full">
+              <app-icon name="pencil" [size]="18" />
+              <span>Quản lý sản phẩm (CRUD Admin)</span>
+              <app-icon name="arrow-right" [size]="17" />
+            </a>
+          }
+
+          <a routerLink="/cart" class="btn-outline-full">
+            <app-icon name="shopping-bag" [size]="18" />
+            <span>Tạo đơn hàng mới / Giỏ hoa</span>
+          </a>
+
+          <button type="button" class="btn-danger-ghost" (click)="onLogout()">
+            <app-icon name="log-out" [size]="17" />
+            <span>Đăng xuất tài khoản</span>
+          </button>
+        </div>
+      </section>
+    } @else {
+      <!-- CHƯA ĐĂNG NHẬP: TAB ĐĂNG NHẬP / ĐĂNG KÝ -->
+      <section class="l-col l-card" aria-label="Biểu mẫu xác thực tài khoản">
+        <div class="auth-tabs" role="tablist" aria-label="Chế độ tài khoản">
+          <button
+            type="button"
+            role="tab"
+            class="auth-tab"
+            [class.is-active]="mode() === 'login'"
+            [attr.aria-selected]="mode() === 'login'"
+            (click)="switchMode('login')"
+          >
+            Đăng nhập
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="auth-tab"
+            [class.is-active]="mode() === 'register'"
+            [attr.aria-selected]="mode() === 'register'"
+            (click)="switchMode('register')"
+          >
+            Đăng ký mới
+          </button>
+        </div>
+
+        <form class="l-col auth-form" (submit)="onSubmit($event)" novalidate>
+          @if (mode() === 'register') {
+            <div class="l-col field-group">
+              <label for="auth-fullname" class="field-label">
+                Họ và tên <span class="required-mark" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="auth-fullname"
+                type="text"
+                class="field-input"
+                [value]="fullName()"
+                (input)="onInputChange('fullName', $event)"
+                placeholder="Ví dụ: Nguyễn Minh Thư"
+                autocomplete="name"
+                required
+              />
+            </div>
+          }
+
+          <div class="l-col field-group">
+            <label for="auth-email" class="field-label">
+              Email <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="auth-email"
+              type="email"
+              inputmode="email"
+              class="field-input"
+              [value]="email()"
+              (input)="onInputChange('email', $event)"
+              placeholder="name@fleure.vn"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="l-col field-group">
+            <label for="auth-password" class="field-label">
+              Mật khẩu <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <div class="password-wrap">
+              <input
+                id="auth-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                class="field-input password-input"
+                [value]="password()"
+                (input)="onInputChange('password', $event)"
+                placeholder="Tối thiểu 6 ký tự"
+                [attr.autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+                required
+              />
+              <button
+                type="button"
+                class="password-toggle-btn"
+                [attr.aria-label]="showPassword() ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'"
+                (click)="toggleShowPassword()"
+              >
+                <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="18" />
+              </button>
+            </div>
+          </div>
+
+          @if (mode() === 'register') {
+            <div class="l-col field-group">
+              <label for="auth-phone" class="field-label">Số điện thoại (tùy chọn)</label>
+              <input
+                id="auth-phone"
+                type="tel"
+                inputmode="tel"
+                class="field-input tabular-nums"
+                [value]="phone()"
+                (input)="onInputChange('phone', $event)"
+                placeholder="Ví dụ: 0909 123 456"
+                autocomplete="tel"
+              />
+            </div>
+
+            <div class="l-col field-group">
+              <label for="auth-address" class="field-label">Địa chỉ giao hoa mặc định (tùy chọn)</label>
+              <input
+                id="auth-address"
+                type="text"
+                class="field-input"
+                [value]="address()"
+                (input)="onInputChange('address', $event)"
+                placeholder="Số nhà, đường, quận/huyện"
+                autocomplete="street-address"
+              />
+            </div>
+          }
+
+          @if (validationError(); as err) {
+            <div class="notice-box is-error" role="alert">
+              <app-icon name="alert-circle" [size]="18" />
+              <span>{{ err }}</span>
+            </div>
+          } @else if (auth.authError(); as apiErr) {
+            <div class="notice-box is-error" role="alert">
+              <app-icon name="alert-circle" [size]="18" />
+              <span>{{ apiErr }}</span>
+            </div>
+          }
+
+          <button type="submit" class="btn-primary-full" [disabled]="auth.authLoading()">
+            <app-icon [name]="auth.authLoading() ? 'clock' : 'log-in'" [size]="18" />
+            <span>
+              {{
+                auth.authLoading()
+                  ? 'Đang xác thực...'
+                  : mode() === 'login'
+                    ? 'Đăng nhập ngay'
+                    : 'Tạo tài khoản FLEURÉ'
+              }}
+            </span>
+          </button>
+        </form>
+      </section>
+
+      <!-- HỘP ĐIỀN NHANH TÀI KHOẢN MẪU PHỤC VỤ DEMO / VẤN ĐÁP -->
+      <section class="l-col l-card demo-card" aria-label="Tài khoản trải nghiệm nhanh">
+        <div class="l-col demo-head">
+          <h2 class="demo-title">
+            <app-icon name="sparkles" [size]="16" />
+            <span>Tài khoản mẫu (Demo Lab 5–8)</span>
+          </h2>
+          <p class="demo-sub">
+            Chạm 1 lần để điền sẵn thông tin đăng nhập kiểm thử luồng Khách hàng hoặc Quản trị:
+          </p>
+        </div>
+
+        <div class="l-col demo-btns">
+          <button type="button" class="btn-outline-full demo-btn" (click)="fillDemoAccount('customer')">
+            <app-icon name="user" [size]="17" />
+            <span>Tài khoản Khách (khach&#64;fleure.vn)</span>
+          </button>
+
+          <button type="button" class="btn-ruby-outline-full demo-btn" (click)="fillDemoAccount('admin')">
+            <app-icon name="lock" [size]="17" />
+            <span>Tài khoản Admin (admin&#64;fleure.vn)</span>
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+</div>

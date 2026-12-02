@@ -1,6 +1,6 @@
 import { InjectionToken } from '@angular/core';
 
-/** Địa chỉ REST API Backend Express + MongoDB Atlas đã triển khai thực tế trên Vercel */
+// [LAB 7+8 - UPDATE GO LIVE] Địa chỉ REST API Backend Express + MongoDB Atlas triển khai Live trên Vercel
 export const PROD_API_BASE_URL = 'https://fleure-shop-api.vercel.app/api';
 
 /** Khóa localStorage tùy chọn giúp dev trỏ sang Backend cục bộ (VD: http://127.0.0.1:5000/api) */

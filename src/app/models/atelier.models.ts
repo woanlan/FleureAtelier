@@ -90,6 +90,8 @@ export interface ApiSavedOrder {
   _id?: string;
   orderCode: string;
   slug?: string;
+  userId?: string | null;
+  userEmail?: string;
   customer: ApiOrderCustomer;
   items: ApiSavedOrderItem[];
   voucherCode: string | null;
@@ -99,6 +101,55 @@ export interface ApiSavedOrder {
   grandTotal: number;
   status: string;
   createdAt?: string;
+}
+
+// ============================================================================
+// [LAB 5+6 - LOGIN] MÔ HÌNH TÀI KHOẢN & ĐĂNG NHẬP JWT
+// ============================================================================
+
+export type UserRole = 'customer' | 'admin';
+
+export interface AuthUser {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  address: string;
+  role: UserRole;
+  createdAt?: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface RegisterPayload {
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string;
+  address?: string;
+}
+
+// ============================================================================
+// [LAB 7+8 - CRUD SAN PHAM] DỮ LIỆU TẠO / CẬP NHẬT BÓ HOA CHO ADMIN
+// ============================================================================
+
+export interface AdminProductPayload {
+  name: string;
+  categorySlug: string;
+  priceValue: number;
+  oldPriceValue?: number;
+  image?: string;
+  badge?: string;
+  description: string;
+  meaning?: string;
 }
 
 /** Mã nhận diện 3 dòng giấy gói lụa Pháp tại FLEURÉ */

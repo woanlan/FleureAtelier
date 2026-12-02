@@ -130,6 +130,17 @@
   border: 2px solid var(--bg-cream);
 }
 
+.auth-status-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--success);
+  border: 2px solid var(--surface-card);
+}
+
 .order-cta-btn {
   display: inline-flex;
   align-items: center;
@@ -331,6 +342,41 @@
 .mobile-nav-link.is-active {
   background-color: var(--primary-light);
   color: var(--primary);
+  font-weight: 600;
+}
+
+.mobile-nav-link--admin {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.mobile-drawer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.mobile-quick-btn {
+  width: 100%;
+  min-height: 46px;
+}
+
+.mobile-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 

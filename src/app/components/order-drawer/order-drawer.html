@@ -300,49 +300,18 @@
             </button>
           </div>
 
-          <!-- Bảng đối soát nhanh các đơn đặt hoa mới nhất từ MongoDB -->
+          <!-- [LAB 5+6 - TAO DON HANG] Nút dẫn sang trang Quản lý đơn hàng của tôi -->
           <div class="recent-orders-box">
             <button
               type="button"
               class="recent-orders-toggle"
-              [attr.aria-expanded]="showRecentOrders()"
-              (click)="toggleRecentOrders()"
+              (click)="openMyOrdersOrLogin()"
             >
-              <span>Kiểm tra đơn gần nhất trên MongoDB</span>
-              <app-icon
-                [name]="showRecentOrders() ? 'chevron-left' : 'chevron-right'"
-                [size]="16"
-              />
+              <span>
+                {{ auth.isLoggedIn() ? 'Xem trong Đơn hàng của tôi' : 'Đăng nhập để quản lý đơn hàng' }}
+              </span>
+              <app-icon name="chevron-right" [size]="16" />
             </button>
-
-            @if (showRecentOrders()) {
-              <div class="recent-orders-panel" aria-live="polite">
-                @if (atelier.loadingRecentOrders()) {
-                  <p class="recent-orders-empty">Đang tải danh sách đơn từ MongoDB...</p>
-                } @else if (atelier.recentOrders().length === 0) {
-                  <p class="recent-orders-empty">Chưa có đơn hàng nào được ghi nhận trên hệ thống.</p>
-                } @else {
-                  <ul class="recent-orders-list">
-                    @for (item of atelier.recentOrders(); track item.orderCode) {
-                      <li class="recent-order-row">
-                        <div class="recent-order-main">
-                          <strong class="confirmed-code tabular-nums">#{{ item.orderCode }}</strong>
-                          <span class="recent-order-customer">
-                            {{ item.customer.fullName }} · {{ atelier.maskPhoneNumber(item.customer.phone) }}
-                          </span>
-                        </div>
-                        <div class="recent-order-meta">
-                          <span class="recent-order-total tabular-nums">
-                            {{ atelier.formatVnd(item.grandTotal) }}
-                          </span>
-                          <span class="recent-order-status">{{ item.status }}</span>
-                        </div>
-                      </li>
-                    }
-                  </ul>
-                }
-              </div>
-            }
           </div>
         </section>
       } @else {
@@ -705,7 +674,7 @@
     } @else if (!atelier.confirmedOrder() && atelier.slowServerNotice()) {
       <div class="drawer-slow-notice" role="status">
         <app-icon name="clock" [size]="16" />
-        <p>Máy chủ Render đang khởi động để lưu đơn vào MongoDB, bạn chờ vài giây nhé...</p>
+        <p>Máy chủ đang kết nối MongoDB để lưu đơn hàng, bạn chờ vài giây nhé...</p>
       </div>
     }
 

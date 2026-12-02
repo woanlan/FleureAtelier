@@ -5,9 +5,11 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   PLATFORM_ID,
   signal,
+  untracked,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -19,6 +21,7 @@ import {
   VoucherFeedback,
 } from '../../models/atelier.models';
 import { AtelierService } from '../../services/atelier.service';
+import { AuthService } from '../../services/auth.service';
 
 const FREE_SHIPPING_THRESHOLD = 399000;
 const STANDARD_SHIPPING_FEE = 25000;
@@ -40,6 +43,7 @@ const FLEURE20_MIN_SUBTOTAL = 450000;
 })
 export class CartPage {
   readonly atelier = inject(AtelierService);
+  readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -171,6 +175,23 @@ export class CartPage {
       }
     });
 
+    // [LAB 5+6 - TAO DON HANG] Tự động điền sẵn Họ tên / SĐT / Địa chỉ khi khách đã đăng nhập
+    effect(() => {
+      const user = this.auth.currentUser();
+      if (!user) return;
+      untracked(() => {
+        if (!this.fullName().trim() && user.fullName) {
+          this.fullName.set(user.fullName);
+        }
+        if (!this.phone().trim() && user.phone) {
+          this.phone.set(user.phone);
+        }
+        if (!this.address().trim() && user.address) {
+          this.address.set(user.address);
+        }
+      });
+    });
+
     // Đọc query param `?voucher=` (khi người dùng chuyển từ trang Ưu đãi `/promotions`)
     this.querySub = this.route.queryParamMap.subscribe((params) => {
       const rawCode = params.get('voucher')?.trim().toUpperCase();
@@ -275,7 +296,10 @@ export class CartPage {
     this.note.set((event.target as HTMLTextAreaElement | null)?.value ?? '');
   }
 
-  /** Xác thực 4 trường thông tin và gửi đơn đặt hoa đa món lên MongoDB (`POST /api/orders`) */
+  /**
+   * [LAB 5+6 - TAO DON HANG]
+   * Xác thực 4 trường thông tin và gửi đơn đặt hoa đa món lên MongoDB (`POST /api/orders`).
+   */
   onSubmitOrder(event: Event): void {
     event.preventDefault();
     if (this.submitting() || this.atelier.cartItems().length === 0) {

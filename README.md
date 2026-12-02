@@ -20,7 +20,26 @@ Website cửa hàng hoa nghệ thuật & bàn tự phối hoa theo ý riêng man
 | `/promotions` | `PromotionsPage` | Flash Sale nền Ruby kèm đồng hồ đếm ngược live, 3 mã ưu đãi (`FLEURE20`, `YEUHOA15`, `FREESHIP60`) sao chép 1 chạm + tự áp vào Giỏ hoa, lọc sản phẩm giảm giá |
 | `/bai_viet` (`/posts` → `/bai_viet`) | `PostsPage` | Góc Cẩm Nang đọc 6 bài viết từ `GET /api/posts`, lọc 5 chuyên mục, hỗ trợ deep-link `?id=...`, khung đọc chi tiết kèm `careTip` & bó hoa liên quan |
 | `/experience` | `ExperiencePage` | Thư viện 4 video hướng dẫn từ `GET /api/experiences`, trình phát HTML5 `<video>`, 3 bước kỹ thuật nghệ nhân, danh sách phát & mẫu hoa liên kết |
-| `/cart` | `CartPage` | Giỏ hàng đa sản phẩm lưu bền `localStorage` (`fleure-boutique:cart:v1`), tăng/giảm, xóa kèm **Toast Hoàn tác (`Undo`)**, kiểm tra voucher & Freeship `399.000đ`, đặt đơn lưu thật lên MongoDB (`POST /api/orders`) và đối soát đơn gần nhất (`GET /api/orders`) |
+| `/cart` | `CartPage` | Giỏ hàng đa sản phẩm lưu bền `localStorage` (`fleure-boutique:cart:v1`), tăng/giảm, xóa kèm **Toast Hoàn tác (`Undo`)**, kiểm tra voucher & Freeship `399.000đ`, đặt đơn lưu thật lên MongoDB (`POST /api/orders`) |
+| `/login` | `LoginPage` | **`[LAB 5+6 - LOGIN]`** Đăng nhập / Đăng ký JWT (`POST /api/auth/login`, `POST /api/auth/register`), điền nhanh tài khoản Khách & Admin |
+| `/my-orders` | `MyOrdersPage` | **`[LAB 5+6 - QUAN LY DON HANG CUA TOI]`** Xem & lọc đơn riêng theo tài khoản (`GET /api/orders/my`), hủy đơn (`PATCH /api/orders/:id/cancel`), bảo vệ bởi `authGuard` |
+| `/admin/products` | `AdminProductsPage` | **`[LAB 7+8 - CRUD SAN PHAM]`** Thêm / Sửa / Xóa bó hoa trực tiếp trên MongoDB (`POST`/`PUT`/`DELETE /api/products`), bảo vệ bởi `adminGuard` |
+
+## Bản đồ tìm nhanh code Lab 5–8 (Searchable Comments)
+
+Nhấn `Ctrl + Shift + F` trong VS Code và gõ chính xác các từ khóa bên dưới để mở thẳng từng phần khi vấn đáp:
+
+| Từ khóa Comment | Chức năng Lab | File Frontend (`FleureAtelier`) | File Backend (`FleureShop/be`) |
+| :--- | :--- | :--- | :--- |
+| `[LAB 5+6 - LOGIN]` | Đăng nhập / Đăng ký / JWT / Interceptor / Guard | [`auth.service.ts`](src/app/services/auth.service.ts), [`auth.interceptor.ts`](src/app/interceptors/auth.interceptor.ts), [`auth.guard.ts`](src/app/guards/auth.guard.ts), [`login-page.ts`](src/app/pages/login-page/login-page.ts) | `src/models/User.js`, `src/utils/authToken.js`, `src/middleware/authMiddleware.js`, `src/controllers/authController.js` |
+| `[LAB 5+6 - TAO DON HANG]` | Tạo đơn hàng (Giỏ hàng + Đặt nhanh Thiệp 3D) | [`cart-page.ts`](src/app/pages/cart-page/cart-page.ts), [`order-drawer.ts`](src/app/components/order-drawer/order-drawer.ts), [`atelier.service.ts`](src/app/services/atelier.service.ts) | `src/models/Order.js`, `src/controllers/orderController.js` (`POST /api/orders`) |
+| `[LAB 5+6 - QUAN LY DON HANG CUA TOI]` | Quản lý & tự hủy đơn hàng cá nhân | [`my-orders-page.ts`](src/app/pages/my-orders-page/my-orders-page.ts), [`atelier.service.ts`](src/app/services/atelier.service.ts) | `src/controllers/orderController.js` (`GET /api/orders/my`, `PATCH /api/orders/:id/cancel`) |
+| `[LAB 7+8 - CRUD SAN PHAM]` | Quản trị Thêm / Sửa / Xóa sản phẩm (Admin) | [`admin-products-page.ts`](src/app/pages/admin-products-page/admin-products-page.ts), [`auth.guard.ts`](src/app/guards/auth.guard.ts), [`atelier.service.ts`](src/app/services/atelier.service.ts) | `src/controllers/productController.js` (`POST`/`PUT`/`DELETE /api/products`) |
+| `[LAB 7+8 - UPDATE GO LIVE]` | Cấu hình API Live & Vercel Serverless Production | [`api.config.ts`](src/app/config/api.config.ts), [`vercel.json`](vercel.json) | `api/index.js`, `vercel.json` |
+
+### Tài khoản mẫu để kiểm thử / vấn đáp
+- **Khách hàng (`customer`):** `khach@fleure.vn` / `Khach@123`
+- **Quản trị Admin (`admin`):** `admin@fleure.vn` / `Admin@123`
 
 ## Cách chạy & kiểm thử trên máy
 

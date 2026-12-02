@@ -1,5 +1,5 @@
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localeVi from '@angular/common/locales/vi';
 import { LOCALE_ID } from '@angular/core';
@@ -10,9 +10,11 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { OrderDrawer } from './components/order-drawer/order-drawer';
 import { ProductCard } from './components/shared/product-card/product-card';
+import { authInterceptor } from './interceptors/auth.interceptor';
 import { ApiProduct, ApiSavedOrder } from './models/atelier.models';
 import { ProductDetailPage } from './pages/product-detail-page/product-detail-page';
 import { AtelierService } from './services/atelier.service';
+import { AuthService } from './services/auth.service';
 
 registerLocaleData(localeVi);
 
@@ -557,6 +559,225 @@ describe('FLEURÉ — Flower Boutique (Mobile-First 430px & Full-Stack MongoDB)'
     await router.navigateByUrl('/cart');
     expect(router.url).toBe('/cart');
 
+    httpMock.verify();
+  });
+
+  it('[LAB 5+6 - LOGIN] AuthService đăng nhập, lưu JWT vào localStorage và authInterceptor tự gắn Bearer Header', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+
+    const httpMock = TestBed.inject(HttpTestingController);
+    const auth = TestBed.inject(AuthService);
+    const atelier = TestBed.inject(AtelierService);
+    httpMock.expectOne('/api/products').flush(MOCK_API_PRODUCTS);
+
+    let loggedEmail = '';
+    auth.login({ email: 'khach@fleure.vn', password: 'Khach@123' }).subscribe((res) => {
+      loggedEmail = res.user.email;
+    });
+
+    const loginReq = httpMock.expectOne('/api/auth/login');
+    expect(loginReq.request.method).toBe('POST');
+    loginReq.flush({
+      token: 'jwt-test-token-123',
+      user: {
+        id: 'u-1',
+        fullName: 'Nguyễn Minh Thư',
+        email: 'khach@fleure.vn',
+        phone: '0909888777',
+        address: '12 Lê Lợi, Q.1, TP.HCM',
+        role: 'customer',
+      },
+    });
+
+    expect(loggedEmail).toBe('khach@fleure.vn');
+    expect(auth.isLoggedIn()).toBe(true);
+    expect(auth.isAdmin()).toBe(false);
+
+    atelier.loadMyOrders();
+    const myOrdersReq = httpMock.expectOne('/api/orders/my');
+    expect(myOrdersReq.request.headers.get('Authorization')).toBe('Bearer jwt-test-token-123');
+    myOrdersReq.flush([]);
+
+    auth.logout();
+    expect(auth.isLoggedIn()).toBe(false);
+    expect(auth.token()).toBeNull();
+    httpMock.verify();
+  });
+
+  it('[LAB 5+6 & 7+8 - GUARDS] authGuard chặn khách chưa đăng nhập ở /my-orders và adminGuard chặn customer ở /admin/products', async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        { provide: LOCALE_ID, useValue: 'vi-VN' },
+        provideRouter(routes),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    const httpMock = TestBed.inject(HttpTestingController);
+    const auth = TestBed.inject(AuthService);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    httpMock.expectOne('/api/products').flush(MOCK_API_PRODUCTS);
+
+    // 1. Khách chưa đăng nhập vào /my-orders -> chuyển về /login?returnUrl=%2Fmy-orders
+    await router.navigateByUrl('/my-orders');
+    expect(router.url).toContain('/login');
+
+    // 2. Đăng nhập với quyền customer rồi vào /admin/products -> bị adminGuard chặn về /my-orders
+    auth.login({ email: 'khach@fleure.vn', password: 'Khach@123' }).subscribe();
+    httpMock.expectOne('/api/auth/login').flush({
+      token: 'cust-jwt',
+      user: {
+        id: 'u-cust',
+        fullName: 'Khách FLEURÉ',
+        email: 'khach@fleure.vn',
+        phone: '',
+        address: '',
+        role: 'customer',
+      },
+    });
+
+    await router.navigateByUrl('/admin/products');
+    expect(router.url).toBe('/my-orders');
+    httpMock.match('/api/orders/my').forEach((r) => r.flush([]));
+
+    // 3. Đăng nhập quyền admin -> vào thẳng /admin/products
+    auth.login({ email: 'admin@fleure.vn', password: 'Admin@123' }).subscribe();
+    httpMock.expectOne('/api/auth/login').flush({
+      token: 'admin-jwt',
+      user: {
+        id: 'u-admin',
+        fullName: 'Quản trị viên FLEURÉ',
+        email: 'admin@fleure.vn',
+        phone: '0909123456',
+        address: '45 Nguyễn Huệ',
+        role: 'admin',
+      },
+    });
+
+    await router.navigateByUrl('/admin/products');
+    expect(router.url).toBe('/admin/products');
+    httpMock.verify();
+  });
+
+  it('[LAB 5+6 - QUAN LY DON HANG CUA TOI] loadMyOrders và cancelMyOrder cập nhật signal myOrders ngay lập tức', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    const httpMock = TestBed.inject(HttpTestingController);
+    const atelier = TestBed.inject(AtelierService);
+    httpMock.expectOne('/api/products').flush(MOCK_API_PRODUCTS);
+
+    const sampleOrder: ApiSavedOrder = {
+      _id: 'ord-555',
+      orderCode: 'FL-555001',
+      customer: {
+        fullName: 'Nguyễn Minh Thư',
+        phone: '0909888777',
+        address: '12 Lê Lợi, Quận 1, TP.HCM',
+      },
+      items: [
+        {
+          productId: 12,
+          name: 'Bó Hoa Dịu Ngọt Pastel FLEURÉ',
+          price: '390.000đ',
+          priceValue: 390000,
+          image: 'assets/hasfarm/bo-hoa-diu-ngot-597.jpg',
+          quantity: 1,
+        },
+      ],
+      voucherCode: null,
+      subtotal: 390000,
+      discountAmount: 0,
+      shippingFee: 25000,
+      grandTotal: 415000,
+      status: 'Đã tiếp nhận',
+    };
+
+    atelier.loadMyOrders();
+    httpMock.expectOne('/api/orders/my').flush([sampleOrder]);
+    expect(atelier.myOrders().length).toBe(1);
+    expect(atelier.myOrders()[0]?.status).toBe('Đã tiếp nhận');
+
+    atelier.cancelMyOrder('ord-555').subscribe();
+    const cancelReq = httpMock.expectOne('/api/orders/ord-555/cancel');
+    expect(cancelReq.request.method).toBe('PATCH');
+    cancelReq.flush({ ...sampleOrder, status: 'Đã hủy' });
+
+    expect(atelier.myOrders()[0]?.status).toBe('Đã hủy');
+    httpMock.verify();
+  });
+
+  it('[LAB 7+8 - CRUD SAN PHAM] createProduct, updateProduct và deleteProduct đồng bộ trực tiếp signals apiProducts & bouquets', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+
+    const httpMock = TestBed.inject(HttpTestingController);
+    const atelier = TestBed.inject(AtelierService);
+    httpMock.expectOne('/api/products').flush(MOCK_API_PRODUCTS);
+    expect(atelier.apiProducts().length).toBe(2);
+
+    const createdDto: ApiProduct = {
+      id: 99,
+      name: 'Bó Hoa Mới Test CRUD',
+      slug: 'bo-hoa-moi-test-crud',
+      categoryId: 1,
+      category: 'Hoa sinh nhật',
+      categorySlug: 'hoa-sinh-nhat',
+      price: '450.000đ',
+      oldPrice: '',
+      priceValue: 450000,
+      oldPriceValue: 450000,
+      image: 'assets/hasfarm/bo-hoa-diu-ngot-597.jpg',
+      description: 'Bó hoa test CRUD Lab 7+8',
+      meaning: 'Ý nghĩa thử nghiệm',
+      discount: 0,
+      sold: 0,
+      badge: 'NEW',
+    };
+
+    atelier
+      .createProduct({
+        name: createdDto.name,
+        categorySlug: 'hoa-sinh-nhat',
+        priceValue: 450000,
+        description: createdDto.description,
+      })
+      .subscribe();
+    const postReq = httpMock.expectOne('/api/products');
+    expect(postReq.request.method).toBe('POST');
+    postReq.flush(createdDto);
+    expect(atelier.apiProducts().length).toBe(3);
+
+    atelier
+      .updateProduct(99, {
+        name: 'Bó Hoa Đã Sửa CRUD',
+        categorySlug: 'hoa-sinh-nhat',
+        priceValue: 410000,
+        description: createdDto.description,
+      })
+      .subscribe();
+    const putReq = httpMock.expectOne('/api/products/99');
+    expect(putReq.request.method).toBe('PUT');
+    putReq.flush({ ...createdDto, name: 'Bó Hoa Đã Sửa CRUD', priceValue: 410000, price: '410.000đ' });
+    expect(atelier.apiProducts().find((p) => p.id === 99)?.priceValue).toBe(410000);
+
+    atelier.deleteProduct(99).subscribe();
+    const delReq = httpMock.expectOne('/api/products/99');
+    expect(delReq.request.method).toBe('DELETE');
+    delReq.flush({ deleted: true, id: 99, slug: 'bo-hoa-moi-test-crud', name: 'Bó Hoa Đã Sửa CRUD' });
+    expect(atelier.apiProducts().length).toBe(2);
+    expect(atelier.bouquets().some((b) => b.apiProductId === 99)).toBe(false);
     httpMock.verify();
   });
 });

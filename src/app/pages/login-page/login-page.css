@@ -1,0 +1,79 @@
+/* [LAB 5+6 - LOGIN] LOGIN PAGE — MOBILE-FIRST 430PX */
+
+:host { display: block; width: 100%; overflow-x: clip; }
+:host button, :host a { -webkit-tap-highlight-color: transparent; }
+
+.login-page { background: var(--bg-cream); padding: 1rem 0 2.75rem; min-height: 70dvh; }
+.l-col { display: flex; flex-direction: column; }
+.l-shell { gap: 1rem; }
+
+.l-header { gap: 0.375rem; }
+.l-breadcrumb { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; color: var(--ink-muted); }
+.breadcrumb-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; color: var(--ink-secondary); }
+.breadcrumb-link:hover { color: var(--primary); }
+.breadcrumb-sep { color: var(--ink-muted); flex-shrink: 0; }
+.breadcrumb-current { font-weight: 600; color: var(--text-title); }
+.l-title { font-size: 1.75rem; line-height: 1.18; color: var(--text-title); font-weight: 700; }
+.l-subtitle { font-size: 0.875rem; line-height: 1.5; color: var(--ink-secondary); text-wrap: pretty; }
+
+.l-card { gap: 0.875rem; padding: 1rem; border-radius: var(--radius-lg); background: var(--surface-card); border: 1px solid var(--border-subtle); }
+
+/* Tabs Đăng nhập / Đăng ký */
+.auth-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375rem; padding: 0.25rem; border-radius: var(--radius-md); background: var(--bg-cream); border: 1px solid var(--border-subtle); }
+.auth-tab { min-height: 44px; padding: 0.5rem 0.75rem; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--ink-secondary); font-size: 0.875rem; font-weight: 600; transition: background-color 160ms var(--ease-editorial), color 160ms ease; }
+.auth-tab.is-active { background: var(--primary); color: var(--primary-foreground); }
+
+/* Biểu mẫu */
+.auth-form { gap: 0.875rem; }
+.field-group { gap: 0.375rem; }
+.field-label { width: fit-content; cursor: pointer; font-size: 0.875rem; font-weight: 600; color: var(--ink-primary); }
+.required-mark { color: var(--danger); }
+.field-input { width: 100%; min-width: 0; min-height: 48px; padding: 0.6875rem 0.875rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-elevated); font-size: max(16px, 1rem); line-height: 1.45; color: var(--ink-primary); }
+.field-input::placeholder { color: var(--ink-muted); }
+
+.password-wrap { position: relative; display: flex; align-items: center; }
+.password-input { padding-right: 3.1rem; }
+.password-toggle-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: none; border-radius: var(--radius-xs); background: transparent; color: var(--ink-muted); }
+.password-toggle-btn:hover { color: var(--primary); }
+
+.notice-box { display: flex; align-items: flex-start; gap: 0.45rem; padding: 0.6875rem 0.875rem; border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 500; line-height: 1.45; }
+.notice-box.is-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); }
+
+/* Các nút hành động >= 48px */
+.btn-primary-full, .btn-outline-full, .btn-ruby-outline-full, .btn-danger-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  width: 100%; min-height: 48px; padding: 0.75rem 1rem; border-radius: var(--radius-pill);
+  font-size: 0.9375rem; font-weight: 600; text-align: center;
+  transition: background-color 160ms var(--ease-editorial), border-color 160ms ease, transform 120ms ease;
+}
+.btn-primary-full { border: 1px solid transparent; background: var(--primary); color: var(--primary-foreground); }
+.btn-primary-full:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-outline-full { border: 1px solid var(--border-strong); background: var(--surface-elevated); color: var(--ink-primary); }
+.btn-outline-full:hover { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.btn-ruby-outline-full { border: 1px solid var(--primary); background: var(--primary-light); color: var(--primary); }
+.btn-ruby-outline-full:hover { background: var(--primary); color: var(--primary-foreground); }
+.btn-danger-ghost { border: 1px solid var(--danger-border); background: var(--danger-bg); color: var(--danger); }
+.btn-danger-ghost:hover { background: #fee2e2; }
+
+/* Hồ sơ sau khi đăng nhập */
+.profile-head { display: flex; align-items: center; gap: 0.875rem; min-width: 0; }
+.profile-avatar { flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-light); border: 1px solid var(--border-strong); color: var(--primary); }
+.profile-meta { gap: 0.2rem; min-width: 0; }
+.profile-name { font-size: 1.125rem; line-height: 1.3; color: var(--text-title); overflow-wrap: break-word; }
+.profile-email { font-size: 0.8125rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+.role-badge { width: fit-content; margin-top: 0.25rem; padding: 0.2rem 0.625rem; border-radius: var(--radius-pill); background: var(--bg-cream-alt); border: 1px solid var(--border-strong); color: var(--ink-secondary); font-size: 0.75rem; font-weight: 700; }
+.role-badge.is-admin { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+
+.profile-dl { margin: 0; gap: 0.5rem; padding-block: 0.75rem; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.profile-dl-row { display: flex; flex-direction: column; gap: 0.1rem; }
+.profile-dl-row dt { font-size: 0.75rem; color: var(--ink-muted); font-weight: 600; }
+.profile-dl-row dd { margin: 0; font-size: 0.875rem; color: var(--ink-primary); overflow-wrap: break-word; }
+.profile-actions { gap: 0.625rem; }
+
+/* Hộp Demo Lab 5-8 */
+.demo-card { background: var(--surface-elevated); }
+.demo-head { gap: 0.25rem; }
+.demo-title { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; color: var(--text-title); }
+.demo-sub { font-size: 0.8125rem; line-height: 1.45; color: var(--ink-secondary); }
+.demo-btns { gap: 0.5rem; }
+.demo-btn { font-size: 0.875rem; justify-content: flex-start; padding-inline: 1rem; }

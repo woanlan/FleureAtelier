@@ -1,0 +1,344 @@
+<!-- [LAB 7+8 - CRUD SAN PHAM] Trang Quản trị Sản phẩm CRUD dành riêng cho Admin -->
+<div class="admin-page">
+  <div class="atelier-container a-col a-shell">
+    <header class="a-col a-header">
+      <nav class="a-breadcrumb" aria-label="Đường dẫn trang">
+        <a routerLink="/" class="breadcrumb-link">Trang chủ</a>
+        <app-icon name="chevron-right" [size]="14" class="breadcrumb-sep" />
+        <a routerLink="/login" class="breadcrumb-link">Tài khoản</a>
+        <app-icon name="chevron-right" [size]="14" class="breadcrumb-sep" />
+        <span class="breadcrumb-current" aria-current="page">Quản trị sản phẩm</span>
+      </nav>
+
+      <div class="a-between">
+        <h1 class="a-title">Quản Lý Hoa CRUD.</h1>
+        <button
+          type="button"
+          class="refresh-icon-btn"
+          aria-label="Đồng bộ lại danh sách hoa từ MongoDB"
+          (click)="atelier.loadCatalogFromApi()"
+        >
+          <app-icon name="rotate-ccw" [size]="18" />
+        </button>
+      </div>
+
+      <p class="a-subtitle">
+        Admin: <strong>{{ auth.currentUser()?.fullName }}</strong> · Thêm, sửa giá và xóa mẫu hoa trực tiếp trên MongoDB.
+      </p>
+    </header>
+
+    <!-- Thống kê nhanh 3 KPI -->
+    <section class="kpi-strip" aria-label="Thống kê danh mục">
+      <div class="a-col kpi-card">
+        <span class="kpi-label">Mẫu hoa</span>
+        <strong class="kpi-value tabular-nums">{{ atelier.apiProducts().length }}</strong>
+      </div>
+      <div class="a-col kpi-card">
+        <span class="kpi-label">Danh mục</span>
+        <strong class="kpi-value tabular-nums">{{ atelier.categories().length }}</strong>
+      </div>
+      <div class="a-col kpi-card">
+        <span class="kpi-label">Đang sale</span>
+        <strong class="kpi-value tabular-nums">{{ saleCount() }}</strong>
+      </div>
+    </section>
+
+    <!-- Nút mở Form Thêm mới hoặc đóng Form -->
+    @if (!formOpen()) {
+      <button type="button" class="btn-primary-full" (click)="openCreateForm()">
+        <app-icon name="plus" [size]="18" />
+        <span>Thêm mẫu hoa mới</span>
+      </button>
+    } @else {
+      <!-- BIỂU MẪU THÊM / CẬP NHẬT SẢN PHẨM -->
+      <form
+        class="a-col a-card crud-form-card"
+        (submit)="onSaveProduct($event)"
+        novalidate
+        aria-label="Biểu mẫu thêm hoặc cập nhật sản phẩm"
+      >
+        <div class="a-between">
+          <h2 class="form-title">
+            {{ editingProduct() ? 'Chỉnh sửa #' + editingProduct()!.id : 'Thêm bó hoa mới' }}
+          </h2>
+          <button
+            type="button"
+            class="close-form-btn"
+            aria-label="Đóng biểu mẫu"
+            (click)="closeForm()"
+          >
+            <app-icon name="x" [size]="18" />
+          </button>
+        </div>
+
+        <div class="a-col field-group">
+          <label for="prod-name" class="field-label">
+            Tên bó hoa <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="prod-name"
+            type="text"
+            class="field-input"
+            [value]="nameInput()"
+            (input)="onFieldInput('name', $event)"
+            placeholder="Ví dụ: Bó Hoa Hồng Phấn Kỷ Niệm"
+            required
+          />
+        </div>
+
+        <div class="a-col field-group">
+          <label for="prod-cat" class="field-label">
+            Danh mục hoa <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="prod-cat"
+            class="field-input"
+            [value]="categorySlugInput()"
+            (change)="onFieldInput('categorySlug', $event)"
+          >
+            @for (cat of atelier.categories(); track cat.slug) {
+              <option [value]="cat.slug">{{ cat.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="two-col-inputs">
+          <div class="a-col field-group">
+            <label for="prod-price" class="field-label">
+              Giá bán (đ) <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="prod-price"
+              type="number"
+              inputmode="numeric"
+              min="1000"
+              step="1000"
+              class="field-input tabular-nums"
+              [value]="priceInput()"
+              (input)="onFieldInput('price', $event)"
+              required
+            />
+          </div>
+
+          <div class="a-col field-group">
+            <label for="prod-old-price" class="field-label">Giá gốc (tùy chọn)</label>
+            <input
+              id="prod-old-price"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1000"
+              class="field-input tabular-nums"
+              [value]="oldPriceInput()"
+              (input)="onFieldInput('oldPrice', $event)"
+              placeholder="Để trống nếu không giảm"
+            />
+          </div>
+        </div>
+
+        <div class="a-col field-group">
+          <label for="prod-image" class="field-label">Hình ảnh sản phẩm (URL / đường dẫn)</label>
+          <div class="image-input-row">
+            <img
+              class="image-preview-thumb"
+              [src]="atelier.normalizeAssetUrl(imageInput())"
+              alt="Xem trước ảnh hoa"
+              width="48"
+              height="48"
+            />
+            <input
+              id="prod-image"
+              type="text"
+              class="field-input"
+              [value]="imageInput()"
+              (input)="onFieldInput('image', $event)"
+              placeholder="assets/hasfarm/..."
+            />
+          </div>
+
+          <div class="preset-chips-row scrollbar-clean" role="group" aria-label="Chọn nhanh ảnh mẫu FLEURÉ">
+            @for (preset of presetImages; track preset.url) {
+              <button
+                type="button"
+                class="preset-chip"
+                [class.is-active]="imageInput() === preset.url"
+                (click)="selectPresetImage(preset.url)"
+              >
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="a-col field-group">
+          <label for="prod-badge" class="field-label">Nhãn nổi bật (tùy chọn)</label>
+          <input
+            id="prod-badge"
+            type="text"
+            class="field-input"
+            [value]="badgeInput()"
+            (input)="onFieldInput('badge', $event)"
+            placeholder="VD: NEW, HOT, -20%"
+          />
+        </div>
+
+        <div class="a-col field-group">
+          <label for="prod-desc" class="field-label">
+            Mô tả bó hoa <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <textarea
+            id="prod-desc"
+            rows="3"
+            class="field-textarea"
+            [value]="descriptionInput()"
+            (input)="onFieldInput('description', $event)"
+            placeholder="Mô tả thành phần hoa, giấy gói lụa và kích thước..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="a-col field-group">
+          <label for="prod-meaning" class="field-label">Thông điệp ý nghĩa (tùy chọn)</label>
+          <input
+            id="prod-meaning"
+            type="text"
+            class="field-input"
+            [value]="meaningInput()"
+            (input)="onFieldInput('meaning', $event)"
+            placeholder="Gửi lời chúc dịu ngọt & trân trọng..."
+          />
+        </div>
+
+        @if (formError(); as err) {
+          <div class="notice-box is-error" role="alert">
+            <app-icon name="alert-circle" [size]="18" />
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        <div class="form-actions-row">
+          <button type="button" class="btn-outline-full" (click)="closeForm()">Hủy</button>
+          <button type="submit" class="btn-primary-full" [disabled]="saving()">
+            <app-icon [name]="saving() ? 'clock' : 'check'" [size]="18" />
+            <span>
+              {{
+                saving()
+                  ? 'Đang lưu...'
+                  : editingProduct()
+                    ? 'Lưu cập nhật'
+                    : 'Tạo sản phẩm'
+              }}
+            </span>
+          </button>
+        </div>
+      </form>
+    }
+
+    <!-- Thanh tìm kiếm + lọc danh mục -->
+    <section class="a-col filter-box" aria-label="Tìm kiếm và lọc sản phẩm quản trị">
+      <div class="search-box">
+        <app-icon name="search" [size]="17" />
+        <input
+          type="search"
+          class="search-field"
+          aria-label="Tìm tên hoặc slug sản phẩm"
+          placeholder="Tìm theo tên bó hoa..."
+          [value]="searchTerm()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+
+      <div class="cat-chips-row scrollbar-clean" role="group" aria-label="Lọc theo danh mục">
+        <button
+          type="button"
+          class="cat-chip"
+          [class.is-active]="selectedCategorySlug() === 'tat-ca'"
+          (click)="selectCategoryFilter('tat-ca')"
+        >
+          Tất cả ({{ atelier.apiProducts().length }})
+        </button>
+        @for (cat of atelier.categories(); track cat.slug) {
+          <button
+            type="button"
+            class="cat-chip"
+            [class.is-active]="selectedCategorySlug() === cat.slug"
+            (click)="selectCategoryFilter(cat.slug)"
+          >
+            {{ cat.name }}
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (actionError(); as errMsg) {
+      <div class="notice-box is-error" role="alert">
+        <app-icon name="alert-circle" [size]="18" />
+        <span>{{ errMsg }}</span>
+      </div>
+    }
+
+    <!-- Danh sách sản phẩm quản trị -->
+    @if (filteredProducts().length === 0) {
+      <section class="a-col a-card empty-card">
+        <app-icon name="package" [size]="28" />
+        <p class="a-subtitle">Không tìm thấy mẫu hoa nào khớp bộ lọc hiện tại.</p>
+      </section>
+    } @else {
+      <ul class="a-col products-admin-list" aria-label="Danh sách bó hoa quản trị">
+        @for (item of filteredProducts(); track item.id) {
+          <li class="a-col a-card product-row-card">
+            <div class="product-row-top">
+              <img
+                class="product-row-thumb"
+                [src]="atelier.normalizeAssetUrl(item.image)"
+                [alt]="item.name"
+                width="64"
+                height="64"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="a-col item-grow">
+                <div class="a-between">
+                  <span class="cat-tag">{{ item.category }}</span>
+                  <span class="meta-muted tabular-nums">#{{ item.id }}</span>
+                </div>
+                <h2 class="product-row-name">{{ item.name }}</h2>
+                <div class="price-line tabular-nums">
+                  <strong class="price-now">{{ item.priceValue | number: '1.0-0' }}đ</strong>
+                  @if (item.oldPriceValue > item.priceValue) {
+                    <span class="price-old">{{ item.oldPriceValue | number: '1.0-0' }}đ</span>
+                    <span class="discount-tag">-{{ item.discount }}%</span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="row-actions">
+              <button type="button" class="btn-row-edit" (click)="openEditForm(item)">
+                <app-icon name="pencil" [size]="15" />
+                <span>Sửa</span>
+              </button>
+
+              @if (confirmingDeleteId() === item.id) {
+                <button
+                  type="button"
+                  class="btn-row-confirm-del"
+                  [disabled]="deletingId() === item.id"
+                  (click)="confirmDelete(item)"
+                >
+                  {{ deletingId() === item.id ? 'Đang xóa...' : 'Xác nhận xóa' }}
+                </button>
+                <button type="button" class="btn-row-cancel" (click)="cancelDelete()">Hủy</button>
+              } @else {
+                <button type="button" class="btn-row-del" (click)="askDelete(item.id)">
+                  <app-icon name="trash-2" [size]="15" />
+                  <span>Xóa</span>
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

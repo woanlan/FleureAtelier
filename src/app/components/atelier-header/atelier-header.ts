@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AtelierService } from '../../services/atelier.service';
+import { AuthService } from '../../services/auth.service';
 import { IconComponent } from '../shared/icon/icon';
 
 /** Cấu trúc một mục điều hướng đa trang trên thanh đầu trang */
@@ -39,6 +40,7 @@ interface HeaderNavItem {
 })
 export class AtelierHeader {
   readonly atelier = inject(AtelierService);
+  readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
@@ -66,6 +68,20 @@ export class AtelierHeader {
     const count = this.atelier.cartCount();
     return count > 0 ? `Giỏ hoa, hiện có ${count} sản phẩm` : 'Giỏ hoa đang trống';
   });
+
+  /** [LAB 5+6 - LOGIN] Nhãn đọc màn hình cho nút Tài khoản / Đăng nhập */
+  readonly accountAriaLabel = computed<string>(() => {
+    const user = this.auth.currentUser();
+    return user ? `Tài khoản ${user.fullName}` : 'Đăng nhập tài khoản FLEURÉ';
+  });
+
+  onLogout(): void {
+    this.auth.logout();
+    this.atelier.myOrders.set([]);
+    this.closeAllPanels();
+    this.atelier.showToast('Đã đăng xuất khỏi tài khoản.');
+    void this.router.navigate(['/']);
+  }
 
   /** 6 mục điều hướng chính ngắn gọn, tối ưu không gãy dòng ở 1024px */
   readonly navItems: readonly HeaderNavItem[] = [

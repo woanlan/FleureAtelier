@@ -10,14 +10,17 @@ import {
   inject,
   PLATFORM_ID,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   BouquetSize,
   ConfirmedOrder,
   DeliveryDayOption,
 } from '../../models/atelier.models';
 import { AtelierService } from '../../services/atelier.service';
+import { AuthService } from '../../services/auth.service';
 import { IconComponent } from '../shared/icon/icon';
 
 /** Mốc ngày giao hoa sắp tới dành cho bộ chọn chip 7 ngày (không dùng date picker gốc của OS) */
@@ -56,6 +59,8 @@ const PANEL_CLOSE_DURATION_MS = 350;
 })
 export class OrderDrawer {
   readonly atelier = inject(AtelierService);
+  readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
@@ -122,6 +127,22 @@ export class OrderDrawer {
         this.wasOpen = true;
         this.copiedToast.set(false);
         this.resetCardTilt();
+
+        // [LAB 5+6 - TAO DON HANG] Tự động điền thông tin nhận hoa từ tài khoản đã đăng nhập nếu đang trống
+        const user = this.auth.currentUser();
+        if (user) {
+          untracked(() => {
+            if (!this.atelier.recipientName().trim() && user.fullName) {
+              this.atelier.recipientName.set(user.fullName);
+            }
+            if (!this.atelier.recipientPhone().trim() && user.phone) {
+              this.atelier.recipientPhone.set(user.phone);
+            }
+            if (!this.atelier.recipientAddress().trim() && user.address) {
+              this.atelier.recipientAddress.set(user.address);
+            }
+          });
+        }
 
         if (this.unlockScrollTimer !== null) {
           clearTimeout(this.unlockScrollTimer);
@@ -328,7 +349,10 @@ export class OrderDrawer {
     }
   }
 
-  /** Xác thực thông tin người nhận và gửi đơn lưu thật vào MongoDB (`POST /api/orders`) */
+  /**
+   * [LAB 5+6 - TAO DON HANG]
+   * Xác thực thông tin người nhận và gửi đơn lưu thật vào MongoDB (`POST /api/orders`).
+   */
   onSubmitOrder(): void {
     this.copiedToast.set(false);
     const started = this.atelier.submitOrderToApi(() => {
@@ -355,6 +379,16 @@ export class OrderDrawer {
     if (next) {
       this.atelier.loadRecentOrdersFromApi();
     }
+  }
+
+  /** [LAB 5+6 - QUAN LY DON HANG CUA TOI] Đóng ngăn kéo và mở trang Đơn hàng của tôi / Đăng nhập */
+  openMyOrdersOrLogin(): void {
+    this.atelier.closeDrawer();
+    if (this.auth.isLoggedIn()) {
+      void this.router.navigate(['/my-orders']);
+      return;
+    }
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: '/my-orders' } });
   }
 
   /** Sao chép nội dung đơn vào clipboard và mở cửa sổ Zalo FLEURÉ */

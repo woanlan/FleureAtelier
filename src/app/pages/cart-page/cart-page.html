@@ -156,6 +156,13 @@
             <span>Sao chép đơn gửi Zalo</span>
           </button>
 
+          @if (auth.isLoggedIn()) {
+            <a routerLink="/my-orders" class="btn-outline-full">
+              <app-icon name="package" [size]="18" />
+              <span>Xem trong Đơn hàng của tôi</span>
+            </a>
+          }
+
           <a routerLink="/products" class="btn-outline-full">
             <span>Tiếp tục chọn hoa</span>
             <app-icon name="arrow-right" [size]="18" />
@@ -407,7 +414,7 @@
         </dl>
       </section>
 
-      <!-- 5. Form thông tin nhận hoa & Đặt đơn thật lên MongoDB (`POST /api/orders`) -->
+      <!-- [LAB 5+6 - TAO DON HANG] Form thông tin nhận hoa & Đặt đơn thật lên MongoDB (`POST /api/orders`) -->
       <form
         class="c-col c-card cart-card"
         (submit)="onSubmitOrder($event)"
@@ -512,56 +519,35 @@
       </form>
     }
 
-    <!-- LỊCH SỬ ĐƠN ĐẶT HOA GẦN NHẤT (`GET /api/orders`) -->
-    <section class="c-card recent-orders-card" aria-label="Lịch sử đơn đặt hoa gần nhất">
-      <button
-        type="button"
-        class="c-between recent-orders-toggle"
-        [attr.aria-expanded]="showRecentOrders()"
-        (click)="toggleRecentOrders()"
-      >
-        <span class="c-inline">
-          <app-icon name="clock" [size]="17" />
-          <span>Xem đơn gần nhất trên hệ thống</span>
-        </span>
-        <app-icon [name]="showRecentOrders() ? 'chevron-left' : 'chevron-right'" [size]="17" />
-      </button>
-
-      @if (showRecentOrders()) {
-        <div class="recent-orders-body" aria-live="polite">
-          @if (atelier.loadingRecentOrders()) {
-            <p class="recent-orders-state">Đang tải danh sách đơn gần nhất từ MongoDB...</p>
-          } @else if (atelier.recentOrders().length === 0) {
-            <p class="recent-orders-state">Chưa có đơn hàng nào được ghi nhận trên hệ thống.</p>
+    <!-- [LAB 5+6 - QUAN LY DON HANG CUA TOI] Dẫn sang trang quản lý đơn riêng tư (bảo mật thông tin khách hàng) -->
+    <section class="c-col c-card cart-card" aria-label="Quản lý đơn hàng của tôi">
+      <div class="c-col checkout-intro">
+        <h2 class="section-heading">
+          <app-icon name="package" [size]="18" />
+          <span>Quản lý đơn hàng của tôi</span>
+        </h2>
+        <p class="text-sub">
+          @if (auth.isLoggedIn()) {
+            Theo dõi trạng thái, chi tiết hóa đơn và hủy đơn trực tiếp cho tài khoản
+            <strong>{{ auth.currentUser()?.fullName }}</strong>.
           } @else {
-            <ul class="c-col recent-orders-list">
-              @for (entry of atelier.recentOrders(); track entry.orderCode) {
-                <li class="c-col recent-order-item">
-                  <div class="c-between">
-                    <strong class="recent-order-code tabular-nums">#{{ entry.orderCode }}</strong>
-                    <span class="status-badge">{{ entry.status || 'Đã tiếp nhận' }}</span>
-                  </div>
-
-                  <p class="c-inline text-sub tabular-nums">
-                    <app-icon name="phone" [size]="13" />
-                    <span>
-                      {{ entry.customer.fullName }} · {{ atelier.maskPhoneNumber(entry.customer.phone) }}
-                    </span>
-                  </p>
-
-                  <div class="c-between">
-                    <span class="meta-muted tabular-nums">
-                      {{ countOrderQuantity(entry) }} bó hoa
-                    </span>
-                    <strong class="price-accent recent-order-total tabular-nums">
-                      {{ entry.grandTotal | number: '1.0-0' }}đ
-                    </strong>
-                  </div>
-                </li>
-              }
-            </ul>
+            Đăng nhập tài khoản để tự lưu lịch sử đơn hàng riêng và hủy đơn khi cần.
           }
-        </div>
+        </p>
+      </div>
+
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/my-orders" class="btn-outline-full">
+          <app-icon name="package" [size]="18" />
+          <span>Mở trang Đơn hàng của tôi</span>
+          <app-icon name="arrow-right" [size]="17" />
+        </a>
+      } @else {
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/cart' }" class="btn-outline-full">
+          <app-icon name="log-in" [size]="18" />
+          <span>Đăng nhập để lưu &amp; quản lý đơn</span>
+          <app-icon name="arrow-right" [size]="17" />
+        </a>
       }
     </section>
   </div>
