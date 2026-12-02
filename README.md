@@ -3,11 +3,11 @@
 > **Gói chút hoa, gửi chút thương.**  
 > 45 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh · Hotline/Zalo: `0909 123 456` · Mở cửa `07:30 – 21:00` mỗi ngày · Giao hỏa tốc 60 phút nội thành TP.HCM.
 
-Website cửa hàng hoa nghệ thuật & bàn tự phối hoa theo ý riêng mang bản sắc **Hồng Pastel (`#FFF5F7`) & Đỏ Ruby (`#9D2547` / `#240B13`)**, khóa chuẩn **khung giao diện di động Mobile-First `430px` căn giữa (kể cả khi duyệt trên Desktop)** theo đúng yêu cầu **Lab 1–4 & Assignment Giai đoạn 1 (WEB2081)**, xây dựng bằng **Angular 22 Standalone + Signals + Lazy Loading**, kết nối trực tiếp toàn bộ **6 collection MongoDB Atlas** qua Backend Express MVC trên Render (`https://fleureshop.onrender.com/api`).
+Website cửa hàng hoa nghệ thuật & bàn tự phối hoa theo ý riêng mang bản sắc **Hồng Pastel (`#FFF5F7`) & Đỏ Ruby (`#9D2547` / `#240B13`)**, khóa chuẩn **khung giao diện di động Mobile-First `430px` căn giữa (kể cả khi duyệt trên Desktop)** theo đúng yêu cầu **Lab 1–4 & Assignment Giai đoạn 1 (WEB2081)**, xây dựng bằng **Angular 22 Standalone + Signals + Lazy Loading**, kết nối trực tiếp toàn bộ **6 collection MongoDB Atlas** qua Backend Express MVC trên Vercel (`https://fleure-shop-api.vercel.app/api`).
 
 ## Link Triển Khai Thực Tế (Live Production)
 - **Website Frontend (Vercel):** https://fleure-atelier-854a.vercel.app/
-- **Backend REST API (Render + MongoDB Atlas):** https://fleureshop.onrender.com/api/health
+- **Backend REST API (Vercel Serverless + MongoDB Atlas):** https://fleure-shop-api.vercel.app/api/health
 - **GitHub Repository:** https://github.com/woanlan/FleureAtelier
 
 ## Hệ thống Định tuyến Đa trang chuẩn SEO (Lazy Loading `loadComponent`)
